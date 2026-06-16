@@ -1,8 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Bash(git add *)",
-      "Bash(git commit -m 'feat: 添加数据库建表语句 *)"
-    ]
-  }
-}
