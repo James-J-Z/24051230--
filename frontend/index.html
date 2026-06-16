@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo List 管理系统</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div id="loginModal" class="modal" style="display: flex;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-sign-in-alt"></i> 用户登录</h3>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" placeholder="请输入用户名" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" placeholder="请输入密码" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginCaptcha">验证码</label>
+                    <div class="search-input-group">
+                        <input type="text" id="loginCaptcha" placeholder="输入验证码" required>
+                        <div id="loginCaptchaImg" class="captcha-img" title="点击刷新验证码" onclick="todoApp.refreshCaptcha('login')">
+                            </div>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="showRegister" class="btn-secondary">注册</button>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> 登录
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> 用户注册</h3>
+                <span class="close" onclick="todoApp.closeRegisterModal()">&times;</span>
+            </div>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="regUsername">用户名</label>
+                    <input type="text" id="regUsername" placeholder="至少3位字符" required>
+                </div>
+                <div class="form-group">
+                    <label for="regPassword">密码</label>
+                    <input type="password" id="regPassword" placeholder="至少6位字符" required>
+                </div>
+                <div class="form-group">
+                    <label for="confirmPassword">确认密码</label>
+                    <input type="password" id="confirmPassword" placeholder="请再次输入密码" required>
+                </div>
+                <div class="form-group">
+                    <label for="regCaptcha">验证码</label>
+                    <div class="search-input-group">
+                        <input type="text" id="regCaptcha" placeholder="输入验证码" required>
+                        <div id="regCaptchaImg" class="captcha-img" title="点击刷新验证码" onclick="todoApp.refreshCaptcha('register')">
+                            </div>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="showLogin" class="btn-secondary">返回登录</button>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-user-plus"></i> 注册
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="container" style="display: none;" id="mainContainer">
+        <header>
+            <div class="header-left">
+                <h1><i class="fas fa-tasks"></i> Todo List 管理系统</h1>
+                <div class="user-info" id="userInfo">
+                    <span id="welcomeText"></span>
+                    <button class="btn-logout" onclick="todoApp.logout()">
+                        <i class="fas fa-sign-out-alt"></i> 退出
+                    </button>
+                </div>
+            </div>
+            <div class="stats">
+                <span id="totalCount">0</span> 个任务
+            </div>
+        </header>
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="card">
+                    <h3><i class="fas fa-plus"></i> 添加新任务</h3>
+                    <form id="addTodoForm">
+                        <div class="form-group">
+                            <label for="content">任务内容 *</label>
+                            <textarea id="content" placeholder="请输入任务内容..." required rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="deadline">截止日期</label>
+                            <input type="datetime-local" id="deadline">
+                        </div>
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-save"></i> 添加任务
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3><i class="fas fa-search"></i> 查询任务</h3>
+                    <form id="searchForm">
+                        <div class="form-group">
+                            <label for="searchId">按ID查询</label>
+                            <div class="search-input-group">
+                                <input type="number" id="searchId" placeholder="输入任务ID">
+                                <button type="button" class="btn-search" onclick="todoApp.searchById()">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3><i class="fas fa-filter"></i> 过滤选项</h3>
+                    <div class="filter-group">
+                        <label>状态筛选：</label>
+                        <div class="filter-buttons">
+                            <button class="filter-btn active" data-status="">全部</button>
+                            <button class="filter-btn" data-status="0">未完成 (0)</button>
+                            <button class="filter-btn" data-status="1">已完成 (1)</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="pageSize">显示数量</label>
+                        <select id="pageSize">
+                            <option value="10">10条</option>
+                            <option value="20">20条</option>
+                            <option value="50">50条</option>
+                            <option value="100">100条</option>
+                        </select>
+                    </div>
+                    <div class="status-info">
+                        <p><i class="fas fa-info-circle"></i> 状态说明：</p>
+                        <ul>
+                            <li><span class="status-badge status-0">未完成</span> - 数据库值: 0</li>
+                            <li><span class="status-badge status-1">已完成</span> - 数据库值: 1</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content">
+                <div class="card">
+                    <div class="table-header">
+                        <h3><i class="fas fa-list"></i> 任务列表</h3>
+                        <div class="loading" id="loading">
+                            <i class="fas fa-spinner fa-spin"></i> 加载中...
+                        </div>
+                        <button class="btn-refresh" onclick="todoApp.loadTodos()">
+                            <i class="fas fa-sync-alt"></i> 刷新
+                        </button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table id="todoTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>任务内容</th>
+                                    <th>截止日期</th>
+                                    <th>状态</th>
+                                    <th>创建时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="todoBody">
+                                </tbody>
+                        </table>
+                        
+                        <div id="emptyState" class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p>暂无任务，添加一个吧！</p>
+                        </div>
+                    </div>
+
+                    <div class="count-info">
+                        当前显示: <span id="displayCount">0</span> 条记录
+                    </div>
+                </div>
+
+                <div class="card search-result" id="searchResultCard" style="display: none;">
+                    <div class="table-header">
+                        <h3><i class="fas fa-search"></i> 查询结果</h3>
+                        <button class="btn-close" onclick="todoApp.hideSearchResult()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="search-result-content" id="searchResultContent">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="editModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3><i class="fas fa-edit"></i> 编辑任务</h3>
+                    <span class="close">&times;</span>
+                </div>
+                <form id="editTodoForm">
+                    <input type="hidden" id="editId">
+                    <div class="form-group">
+                        <label for="editContent">任务内容 *</label>
+                        <textarea id="editContent" required rows="3"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDeadline">截止日期</label>
+                        <input type="datetime-local" id="editDeadline">
+                    </div>
+                    <div class="form-group">
+                        <label for="editStatus">状态</label>
+                        <select id="editStatus">
+                            <option value="0">未完成 (0)</option>
+                            <option value="1">已完成 (1)</option>
+                        </select>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary close">取消</button>
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-save"></i> 保存修改
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
